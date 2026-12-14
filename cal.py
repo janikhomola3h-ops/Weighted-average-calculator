@@ -9,16 +9,20 @@ class Database():
         self.conn = sqlite3.connect("grade_db.db")
         self.cur = self.conn.cursor()
         self.cur.execute("""
-CREATE TABLE IF NOT EXISTS grade_db(subect TEXT, mark REAL, value FLOAT)""")
+CREATE TABLE IF NOT EXISTS grade_db(subject TEXT, mark REAL, value FLOAT)""")
         self.conn.commit()
 
     def save_new_mark(self, sub, mark, value): #Function for adding mark in to the DB
-        self.cur.execute("INSERT INTO grade_db (subect, mark, value) VALUES (?, ?, ?)", (sub, mark, value))
+        self.cur.execute("INSERT INTO grade_db (subject, mark, value) VALUES (?, ?, ?)", (sub, mark, value))
         self.conn.commit()
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, db):
         super().__init__()
+
+        #def database 
+        self.db = db
+
         #Setting up an title for window
         self.setWindowTitle("Weighted calculator")
 
@@ -42,6 +46,12 @@ class MainWindow(QMainWindow):
         #Connecting buttons at all pages
         self.main_page.to_db_save_button.clicked.connect(lambda: self.stack.setCurrentIndex(1))
         self.add_mark_to_DB.back_button_ADDMARK.clicked.connect(lambda: self.stack.setCurrentIndex(0))
+        self.add_mark_to_DB.save_button.clicked.connect(self.save_mark)
+
+    def save_mark(self): #Creating variables for saving them in DB
+        sub, mark, weight = self.add_mark_to_DB.get_data_from_user()
+        self.db.save_new_mark(sub, mark, weight)
+        
 
 class MainPage(QWidget):
     def __init__(self):
@@ -69,15 +79,15 @@ class AddMarkToDB(QWidget):
         self.dropdown_box_select_subect.addItems(["ČJ","JA","JN","ZSV","D","Z","M","F","CH","B","TV","Seminář z Matematiky"])
 
         #pole for entering mark + settings
-        mark_pole = QSpinBox()
-        mark_pole.setRange(1, 5)
-        mark_pole.setValue(1)
+        self.mark_pole = QSpinBox()
+        self.mark_pole.setRange(1, 5)
+        self.mark_pole.setValue(1)
 
         #pole for entering weight of the mark + settings 
-        weight_pole = QDoubleSpinBox()
-        weight_pole.setRange(0.1, 1.0)
-        weight_pole.setValue(1.0)
-        weight_pole.setSingleStep(0.1)
+        self.weight_pole = QDoubleSpinBox()
+        self.weight_pole.setRange(0.1, 1.0)
+        self.weight_pole.setValue(1.0)
+        self.weight_pole.setSingleStep(0.1)
 
         #Back button for getting back on MainPage
         self.back_button_ADDMARK = QPushButton("Back")
@@ -85,14 +95,23 @@ class AddMarkToDB(QWidget):
         #Save buttor for storing mark to DB
         self.save_button = QPushButton("Save")
 
-
-
         #Adding widgets to layout
         layout.addWidget(self.dropdown_box_select_subect)
-        layout.addWidget(mark_pole)
-        layout.addWidget(weight_pole)
+        layout.addWidget(self.mark_pole)
+        layout.addWidget(self.weight_pole)
         layout.addWidget(self.save_button)
         layout.addWidget(self.back_button_ADDMARK)
+
+    def get_data_from_user(self):
+        self.output_subj = self.dropdown_box_select_subect.currentText()
+        self.output_mark = self.mark_pole.value()
+        self.output_weight = self.weight_pole.value()
+
+        #returning values
+        return self.output_subj, self.output_mark, self.output_weight
+
+
+
         
         
 def main():
@@ -100,8 +119,8 @@ def main():
     app = QApplication(sys.argv)
 
     #Creating window + showing the window
-    window = MainWindow()
     db = Database()
+    window = MainWindow(db)
     window.show()
     app.exec()
 
